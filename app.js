@@ -190,6 +190,8 @@ async function loadData() {
         .order('start_at',{ascending:false}).limit(1000).then(({data,error})=>{if(error)throw error;return data||[];})
     ]);
     if (id!==loadSerial) return;
+    const editingEntry=entries.find(e=>e.id===editId);
+    const draftSite=editingEntry ? $('worksite').value : '';
     sites=siteRows;entries=entryRows;
     $('company').textContent=org[0]?.name || 'Yritys';
     $('person').textContent=`Hei, ${myself.display_name}`;
@@ -197,8 +199,10 @@ async function loadData() {
     document.querySelectorAll('.lead-only').forEach(el=>el.classList.toggle('hidden',!isLead()));
     document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',!isAdmin()));
     document.querySelectorAll('.admin-hide').forEach(el=>el.classList.toggle('hidden',isAdmin()));
-    fillSelect('worksite',sites.filter(s=>s.active).map(s=>({value:s.id,label:s.name+(s.code?` (${s.code})`: '')})),'Valitse työmaa');
-    fillSelect('worker',members.map(m=>({value:m.user_id,label:m.display_name})),'Valitse työntekijä',session.user.id);
+    // An open correction may retain its original archived site, never another archive.
+    const selectableSites=sites.filter(s=>s.active || s.id===editingEntry?.worksite_id);
+    fillSelect('worksite',selectableSites.map(s=>({value:s.id,label:s.active?s.name+(s.code?' ('+s.code+')':''):s.name+' (arkistoitu – vain tämän kirjauksen korjaus)'})),'Valitse työmaa',draftSite);
+    fillSelect('worker',members.map(m=>({value:m.user_id,label:m.display_name})),'Valitse työntekijä',editingEntry?.employee_id || session.user.id);
     $('worker').required = isLead() && !isAdmin();
     $('worker').disabled = !isLead() || isAdmin();
     fillSelect('filter-worker',members.filter(m=>!isAdmin()||m.role!=='admin').map(m=>({value:m.user_id,label:m.display_name})),'Kaikki työntekijät');
